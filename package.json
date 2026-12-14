@@ -1,5 +1,6 @@
 {
   "name": "ai-knowledge-base-chatbot",
+  "type": "module",
   "version": "1.0.0",
   "description": "AI chatbot that answers questions from company documents using RAG, LangChain, Pinecone and OpenAI, built with Node.js, Docker and GitHub Actions.",
   "main": "index.js",
@@ -16,5 +17,14 @@
   "bugs": {
     "url": "https://github.com/GD-A-150880/ai-knowledge-base-chatbot/issues"
   },
-  "homepage": "https://github.com/GD-A-150880/ai-knowledge-base-chatbot#readme"
+  "homepage": "https://github.com/GD-A-150880/ai-knowledge-base-chatbot#readme",
+  "dependencies": {
+    "@langchain/core": "^1.5.4",
+    "@langchain/openai": "^1.8.8",
+    "@langchain/pinecone": "^1.0.3",
+    "@langchain/textsplitters": "^1.0.2",
+    "@pinecone-database/pinecone": "^5.1.2",
+    "dotenv": "^18.0.10",
+    "langchain": "^1.6.11"
+  }
 }
