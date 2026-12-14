@@ -2,7 +2,10 @@
 
 An AI assistant that answers customer questions using a company's own documents. It uses retrieval-augmented generation (RAG): it finds the relevant parts of the documents first, then answers only from them, with source citations. If the answer isn't in the documents, it says so instead of guessing.
 
+
 **Live demo:** https://ai-knowledge-base-chatbot-production.up.railway.app
+
+**Demo video:** https://www.loom.com/share/e215b8b7a71043f7af9f80f01e7194c9
 
 The demo uses made-up documents for a fictional cleaning company, "SparkleClean Services".
 
