@@ -1,0 +1,20 @@
+{
+  "name": "ai-knowledge-base-chatbot",
+  "version": "1.0.0",
+  "description": "AI chatbot that answers questions from company documents using RAG, LangChain, Pinecone and OpenAI, built with Node.js, Docker and GitHub Actions.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/GD-A-150880/ai-knowledge-base-chatbot.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/GD-A-150880/ai-knowledge-base-chatbot/issues"
+  },
+  "homepage": "https://github.com/GD-A-150880/ai-knowledge-base-chatbot#readme"
+}
