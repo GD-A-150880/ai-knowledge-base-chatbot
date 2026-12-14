@@ -136,3 +136,7 @@ On every push to `main`, GitHub Actions installs dependencies, checks every Java
 
 **Muhammad Hisham Akram**, AI and automation developer
 [LinkedIn](https://www.linkedin.com/in/muhammad-hisham-akram-a33071188/) · [YouTube](https://www.youtube.com/@MuhammadHishamAkram)
+
+**Live demo:** https://ai-knowledge-base-chatbot-production.up.railway.app
+
+**Demo video:** https://www.loom.com/share/e215b8b7a71043f7af9f80f01e7194c9
