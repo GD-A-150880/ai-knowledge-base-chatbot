@@ -34,7 +34,11 @@ ${context}`],
     ['human', question],
   ]);
 
-  // 3. Return the answer and which files it came from
-  const sources = [...new Set(docs.map(d => d.metadata.source))];
-  return { answer: response.content, sources };
+
+  const answer = response.content;
+  const noAnswer = answer.startsWith("I don't have that information");
+  const sources = noAnswer ? [] : [...new Set(docs.map(d => d.metadata.source))];
+  return { answer, sources };
+
+
 }
