@@ -9,6 +9,12 @@ An AI assistant that answers customer questions using a company's own documents.
 
 The demo uses made-up documents for a fictional cleaning company, "SparkleClean Services".
 
+## What's new in v2
+
+- **Conversation history in Postgres (Supabase):** every question and answer is saved with its sources, the channel (web or webhook), a session ID and a timestamp. This makes it possible to review what customers ask, spot missing documents and measure answer quality.
+- **Rate limiting with Redis (Upstash):** each visitor can ask up to 10 questions per minute on the public chat. Extra requests get a `429 Too Many Requests` reply, which protects the OpenAI budget from spam and abuse.
+- **Fail-safe design:** saving happens after the reply is sent, so users never wait on the database. If Redis is unreachable, questions still go through instead of breaking the bot.
+
 ## Features
 
 - Answers questions from company documents (FAQ, prices, policies)
@@ -16,6 +22,8 @@ The demo uses made-up documents for a fictional cleaning company, "SparkleClean 
 - Guardrail: replies "I don't have that information" when the answer isn't in the documents
 - Web chat page
 - Secured webhook so Make, Zapier or GoHighLevel can send questions and get answers
+- Saves every conversation to Postgres (Supabase)
+- Rate limiting with Redis (Upstash): 10 questions per minute per visitor
 - Runs in Docker, checked by GitHub Actions on every push, deployed to the cloud
 
 ## How it works
@@ -34,12 +42,16 @@ flowchart LR
         D --> G
         G --> H[GPT-4o-mini answers<br/>only from those chunks]
         H --> I[Answer + sources]
+        I --> J[(Supabase Postgres<br/>conversation history)]
     end
+
+    E -. checked first .-> K[(Upstash Redis<br/>rate limit)]
 ```
 
 1. **Ingest:** documents are split into ~500-character chunks with overlap, turned into embeddings with OpenAI `text-embedding-3-small`, and stored in a Pinecone index (1536 dimensions, cosine).
 2. **Retrieve:** each question is embedded the same way, and Pinecone returns the 4 most similar chunks.
 3. **Generate:** the chunks and question go to `gpt-4o-mini` (temperature 0) with a system prompt that limits answers to the provided context.
+4. **Protect and store:** before answering, the chat endpoint checks a sliding-window rate limit in Redis. After answering, the conversation is saved to a `conversations` table in Postgres.
 
 ## Tech stack
 
@@ -48,6 +60,8 @@ flowchart LR
 | Language | Node.js (JavaScript, ES modules) |
 | AI | OpenAI API (embeddings + GPT-4o-mini), LangChain.js |
 | Vector database | Pinecone (serverless) |
+| Database | PostgreSQL on Supabase |
+| Cache / rate limiting | Redis on Upstash |
 | API server | Express |
 | DevOps | Docker, GitHub Actions, Railway |
 
@@ -61,13 +75,15 @@ flowchart LR
 ├── rag.js                Retrieval + answer logic
 ├── ask.js                Ask questions from the terminal
 ├── server.js             Express API, chat page and webhook
+├── db.js                 Saves conversations to Supabase
+├── ratelimit.js          Redis rate limiting (10 requests/minute)
 ├── Dockerfile
 └── .github/workflows/ci.yml
 ```
 
 ## Run it locally
 
-**Requirements:** Node.js 18+, an OpenAI API key, a Pinecone API key.
+**Requirements:** Node.js 18+, an OpenAI API key, a Pinecone API key. Optional: a free Supabase project and a free Upstash Redis database (the bot runs without them, just without history and rate limiting).
 
 1. Clone the repo and install packages:
    ```bash
@@ -81,6 +97,24 @@ flowchart LR
    PINECONE_API_KEY=your-pinecone-key
    PINECONE_INDEX=knowledge-base
    WEBHOOK_SECRET=any-long-random-text
+   SUPABASE_URL=https://your-project-id.supabase.co
+   SUPABASE_SERVICE_KEY=your-supabase-secret-key
+   UPSTASH_REDIS_REST_URL=your-upstash-url
+   UPSTASH_REDIS_REST_TOKEN=your-upstash-token
+   ```
+   For Supabase, create the table once in the SQL Editor:
+   ```sql
+   create table conversations (
+     id bigint generated always as identity primary key,
+     session_id text,
+     channel text,
+     question text not null,
+     answer text,
+     sources jsonb,
+     created_at timestamptz default now()
+   );
+   alter table conversations enable row level security;
+   grant all on table public.conversations to service_role;
    ```
 3. Create the index and load the documents:
    ```bash
@@ -105,7 +139,7 @@ docker run -p 3000:3000 --env-file .env ai-knowledge-base-chatbot
 
 | Method | Path | Description |
 |---|---|---|
-| POST | `/api/ask` | Used by the chat page. Body: `{ "question": "..." }` |
+| POST | `/api/ask` | Used by the chat page. Body: `{ "question": "...", "sessionId": "..." }`. Rate limited to 10 per minute (429 when exceeded) |
 | POST | `/webhook` | For Make, Zapier or GoHighLevel. Needs header `x-api-key: <WEBHOOK_SECRET>` |
 | GET | `/health` | Health check |
 
@@ -127,12 +161,14 @@ On every push to `main`, GitHub Actions installs dependencies, checks every Java
 - The webhook rejects requests without the correct secret key (401)
 - Chat messages are shown as plain text in the browser, so they can't inject HTML or scripts
 - The model is limited to the retrieved context to reduce made-up answers
+- The public chat endpoint is rate limited with Redis to block spam and runaway API costs
+- The conversations table has row level security on; only the server's secret key can write to it
 
 ## What I'd add next
 
 - PDF upload, so new documents can be added from the web page
 - Conversation memory for follow-up questions
-- Rate limiting on the public endpoints
+- A small dashboard of common questions and unanswered questions, from the saved conversations
 - An evaluation set of test questions to measure answer accuracy
 
 ## Author
