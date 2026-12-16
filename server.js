@@ -2,8 +2,11 @@ import 'dotenv/config';
 import express from 'express';
 import { askQuestion } from './rag.js';
 import { saveConversation } from './db.js';
+import { rateLimit } from './ratelimit.js';
+
 
 const app = express();
+app.set('trust proxy', 1); // read the visitor's real IP on Railway
 app.use(express.json());           // read JSON sent to the server
 app.use(express.static('public')); // serve the chat page from the public folder
 
@@ -29,8 +32,7 @@ async function handleQuestion(req, res, channel) {
 }
 
 // Used by the chat page
-app.post('/api/ask', (req, res) => handleQuestion(req, res, 'web'));
-
+app.post('/api/ask', rateLimit, (req, res) => handleQuestion(req, res, 'web'));
 // Used by Make, Zapier or GHL (needs the secret key)
 app.post('/webhook', (req, res) => {
   if (req.headers['x-api-key'] !== process.env.WEBHOOK_SECRET) {
