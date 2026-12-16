@@ -37,6 +37,7 @@
   </div>
 
   <script>
+    const sessionId = crypto.randomUUID();
     const form = document.getElementById('form');
     const input = document.getElementById('question');
     const send = document.getElementById('send');
@@ -67,7 +68,7 @@
         const res = await fetch('/api/ask', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ question }),
+          body: JSON.stringify({ question, sessionId }),
         });
         const data = await res.json();
         addMessage(data.answer || data.error, 'bot', data.sources || []);
